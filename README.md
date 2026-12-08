@@ -129,7 +129,16 @@ Runs only positive happy-path tests (`SMK-01` to `SMK-06`): Agent registration �
 
 ## Headed Execution Demo Video
 
-- **Full Automation Video (Headed Mode):** [`docs/videos/dmoney-regression-headed.webm`](docs/videos/dmoney-regression-headed.webm)
+Watch the complete end-to-end Playwright automation running in **headed mode** (`Agent Registration → Inactive Negative Check → Admin Activation → System 2000 Tk Deposit → Gmail OTP Login → 500 Tk Cash In → Logout → Gmail Password Reset → Old Password Negative Check → New Password Login → Self Statement CSV Export`):
+
+<div align="center">
+
+[![Watch Headed Demo Video](https://img.shields.io/badge/▶_Watch_Full_Headed_Automation_Video-4.9_MB_WEBM-45ba4b?style=for-the-badge&logo=playwright&logoColor=white)](https://github.com/Torabarnob203311003/UI-AUTOMATION/blob/main/docs/videos/dmoney-regression-headed.webm)
+
+</div>
+
+- **Repository Video File:** [`docs/videos/dmoney-regression-headed.webm`](docs/videos/dmoney-regression-headed.webm)
+- **Direct Download / Stream Link:** [Download Headed Execution Video (`.webm`)](https://github.com/Torabarnob203311003/UI-AUTOMATION/raw/main/docs/videos/dmoney-regression-headed.webm)
 
 ---
 
