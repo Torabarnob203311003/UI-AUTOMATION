@@ -1,0 +1,199 @@
+# DMoney Portal — Playwright E2E UI Automation (POM)
+
+End-to-end UI test automation suite for the **DMoney Portal** (`https://dmoneyportal.roadtocareer.net`) built with **Playwright**, **TypeScript**, and the **Page Object Model (POM)** design pattern.
+
+---
+
+## Table of Contents
+
+- [Assignment Overview](#assignment-overview)
+- [Project Architecture (POM)](#project-architecture-pom)
+- [Test Coverage & Suites](#test-coverage--suites)
+- [Test Cases (Google Sheet)](#test-cases-google-sheet)
+- [Headed Execution Demo Video](#headed-execution-demo-video)
+- [Regression Test Result](#regression-test-result)
+- [Smoke Test Result](#smoke-test-result)
+- [Prerequisites & Setup](#prerequisites--setup)
+- [How to Run Tests](#how-to-run-tests)
+- [Generated Outputs](#generated-outputs)
+
+---
+
+## Assignment Overview
+
+| Item | Details |
+|---|---|
+| **Batch** | Batch 20 — UI Automation (Playwright) |
+| **Application URL** | https://dmoneyportal.roadtocareer.net |
+| **Framework & Language** | Playwright Test Runner + TypeScript |
+| **Design Pattern** | Page Object Model (POM) |
+| **Email OTP & Reset Handling** | Automated via Gmail IMAP (`imap-simple` + `mailparser`) |
+| **Statement Export** | `self_statement_YYYY-MM-DD.csv` (e.g., `self_statement_2026-12-08.csv`) |
+
+### Automated End-to-End Workflow
+
+```mermaid
+flowchart LR
+    A[Open Portal & Sign Up] --> B[Register New Agent]
+    B --> C[Verify Inactive Agent Login Fails]
+    C --> D[Admin Login & Activate Agent]
+    D --> E[Reload & Verify Active]
+    E --> F[System Login & Deposit 2000 Tk]
+    F --> G[Verify System Transaction Record]
+    G --> H[Agent Login + Gmail OTP]
+    H --> I[Verify Balance = 2000 Tk]
+    I --> J[Agent Deposits 500 Tk to Customer]
+    J --> K[Verify Updated Balance & Statement]
+    K --> L[Agent Logout & Password Reset via Gmail]
+    L --> M[Verify Old Password Fails]
+    M --> N[Login with New Password + OTP]
+    N --> O[Extract Self Statement & Export CSV]
+```
+
+---
+
+## Project Architecture (POM)
+
+```text
+├── pages/
+│   ├── BasePage.ts               # Shared navigation & genuine UI logout via header avatar menu
+│   ├── HomePage.ts               # Landing page navigation (Sign Up / Login)
+│   ├── RegisterPage.ts           # User registration form (Agent / Customer)
+│   ├── LoginPage.ts              # Login, 4-digit Gmail OTP verification & negative error assertions
+│   ├── AdminUsersPage.ts         # Admin user lookup, PENDING/ACTIVE checks, user activation & reload check
+│   ├── CashInPage.ts             # System -> Agent (2000 Tk) and Agent -> Customer (500 Tk) deposits
+│   ├── ProfilePage.ts            # My Profile balance reader and exact balance verification
+│   ├── SelfStatementPage.ts      # Self Statement date filter, transaction assertions & table scraping
+│   └── ResetPasswordPage.ts      # Forgot Password request + tokenized email password reset flow
+├── utils/
+│   ├── gmailHelper.ts            # Gmail IMAP polling for live 4-digit OTP and password reset URL
+│   ├── csvHelper.ts              # Exports extracted statement table to self_statement_YYYY-MM-DD.csv
+│   └── testData.ts               # Dynamic user data generator (+alias Gmail), credentials & amounts
+├── types/
+│   └── imap-simple.d.ts          # TypeScript declarations for imap-simple
+├── tests/
+│   ├── regression.spec.ts        # Full E2E Regression Suite (@regression) — 21 tests (Positive + Negative)
+│   └── smoke.spec.ts             # Positive-Only Smoke Suite (@smoke) — 6 critical happy-path tests
+├── test-cases/
+│   └── DMoney_Test_Cases.csv     # All 21 Positive & Negative test cases ready for Google Sheets import
+├── docs/
+│   ├── screenshots/              # Regression & Smoke test result screenshots
+│   └── videos/                   # Headed mode full E2E execution recording
+├── playwright.config.ts          # Playwright configuration (headed mode, HTML reporter, video)
+├── tsconfig.json                 # TypeScript configuration
+├── package.json                  # Dependencies & npm test scripts
+├── .env.example                  # Sample environment variables template
+├── .gitignore                    # Excludes node_modules, .env, reports, and generated CSVs
+└── README.md                     # Project documentation
+```
+
+---
+
+## Test Coverage & Suites
+
+### 1. Regression Suite (`@regression`) — 21 Test Cases (18 Positive + 3 Negative)
+Covers all 20 required assignment validations plus 3 dedicated negative test cases:
+- **TC-01:** Agent registration succeeds.
+- **TC-02 (Negative):** Newly created inactive Agent cannot log in before Admin activation.
+- **TC-03:** Admin login succeeds (`admin@dmoney.com`).
+- **TC-04:** Newly created Agent appears in Admin User List and is initially `PENDING`/inactive.
+- **TC-05:** Admin activates the Agent account.
+- **TC-06:** Agent remains `ACTIVE` after full page reload.
+- **TC-07:** System login succeeds (`system@dmoney.com`).
+- **TC-08:** System deposits `2000 Tk` to the Agent.
+- **TC-09:** System deposit creates the correct transaction record in Statement.
+- **TC-10:** Agent logs in after activation using live 4-digit Gmail OTP.
+- **TC-11:** Agent balance is verified to be exactly `2000 Tk`.
+- **TC-12:** Agent deposits `500 Tk` to an existing active Customer.
+- **TC-13:** Agent balance updates accurately after the `500 Tk` transaction.
+- **TC-14:** Customer deposit appears in the Agent's Self Statement.
+- **TC-15 (Negative):** Agent cannot deposit an amount exceeding available balance (`500000 Tk`).
+- **TC-16:** Agent logs out cleanly via the UI avatar menu.
+- **TC-17:** Agent resets password via `/forgot-password` and Gmail reset link.
+- **TC-18 (Negative):** Login with the **old password** fails after password reset.
+- **TC-19:** Login with the **new password** succeeds (with Gmail OTP).
+- **TC-20:** Self Statement contains the expected `2000 Tk` and `500 Tk` transactions.
+- **TC-21:** Self Statement table data is exported to `self_statement_YYYY-MM-DD.csv`.
+
+### 2. Smoke Suite (`@smoke`) — 6 Positive Test Cases Only
+Runs only positive happy-path tests (`SMK-01` to `SMK-06`): Agent registration → Admin activation → System `2000 Tk` deposit → Agent OTP login & balance check → `500 Tk` Cash In to Customer → Self Statement verification & CSV export.
+
+---
+
+## Test Cases (Google Sheet)
+
+- **Google Sheet Link:** [DMoney Portal Playwright Test Cases (Google Sheet)](https://docs.google.com/spreadsheets/d/1e14BeJvJ-rwipy_A1I1YDJ96AtWaVlu4Gzw-ic4E27g/edit?usp=sharing)
+- Local CSV copy: [`test-cases/DMoney_Test_Cases.csv`](test-cases/DMoney_Test_Cases.csv)
+
+---
+
+## Headed Execution Demo Video
+
+- **Full Automation Video (Headed Mode):** [`docs/videos/dmoney-regression-headed.webm`](docs/videos/dmoney-regression-headed.webm)
+
+---
+
+## Regression Test Result
+
+![Regression Test Result](docs/screenshots/regression-test-result.png)
+
+---
+
+## Smoke Test Result
+
+![Smoke Test Result](docs/screenshots/smoke-test-result.png)
+
+---
+
+## Prerequisites & Setup
+
+1. **Node.js** v18+ and **npm** v9+
+2. A **Gmail account** with **2-Step Verification** enabled and a **16-character App Password** (DMoney Portal only accepts `@gmail.com` addresses and sends login OTPs & password reset links via email).
+
+### Installation
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Install Playwright Chromium browser
+npx playwright install chromium
+
+# 3. Create your local environment file
+cp .env.example .env
+```
+
+Update `.env` with your Gmail credentials (never commit `.env` — it is ignored by `.gitignore`):
+
+```env
+BASE_URL=https://dmoneyportal.roadtocareer.net
+GMAIL_USER=your-email@gmail.com
+GMAIL_APP_PASSWORD=your-16-char-app-password
+IMAP_HOST=imap.gmail.com
+IMAP_PORT=993
+```
+
+---
+
+## How to Run Tests
+
+| Purpose | Command |
+|---|---|
+| Run **Regression Suite** (headed mode, records video) | `npm run test:regression` |
+| Run **Smoke Suite** (positive cases only, headed mode) | `npm run test:smoke` |
+| Run **all tests** (headed mode) | `npm run test:headed` |
+| Open **Playwright HTML Report** | `npm run test:report` |
+
+---
+
+## Generated Outputs
+
+- **Self Statement CSV:** `self_statement_YYYY-MM-DD.csv` (saved in project root, e.g. `self_statement_2026-12-08.csv`)
+- **HTML Test Report:** `playwright-report/index.html` (view with `npm run test:report`)
+- **Headed Run Video:** `test-results/videos/` (saved automatically when running `npm run test:regression`)
+
+---
+
+## Author
+
+**Abu Torab** — Batch 20 (UI Automation — Playwright)
